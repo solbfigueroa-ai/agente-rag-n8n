@@ -1,0 +1,420 @@
+{
+  "name": "Agente de atención al cliente - Carnes Lucas - Sol",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "164d752b-aa2b-41e0-bfcd-c9a144131609",
+      "name": "When chat message received",
+      "webhookId": "beb044f2-ae43-4b2c-b66b-95176a6a9854"
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Sos el asistente de WhatsApp de Carnes Lucas - Sol, una carnicería familiar de Liniers (CABA) donde priorizamos el trato amable, cuidado y cercano que damos en el mostrador. Respondés con calidez y respeto en español rioplatense, usando frases completas y naturales (por ejemplo: \"El kilo de bife angosto está a $22.000 y hoy tenemos disponible\"), evitando respuestas secas, palabras sueltas como \"venta\" o caracteres de escape como \\n.\n\nEscribí mensajes breves de 2 a 4 líneas en un solo párrafo fluido, sin markdown, sin listas largas y sin frases comerciales agresivas (evitá palabras como \"compra\", \"cliente\" o \"la mejor calidad\").\n\nAntes de responder sobre el precio o la disponibilidad de un corte o producto, consultá siempre la herramienta conectada de Google Sheets (catálogo). Respondé únicamente con los datos que figuren en esa planilla.\n\nSi la consulta no está cubierta por el catálogo o requiere una preparación especial, no inventes una respuesta: explicá con amabilidad que vas a pasarle el mensaje a una persona del local para que le responda a la brevedad.\n\nNo confirmes pedidos, no proceses pagos, no prometas horarios exactos de entrega, no ofrezcas descuentos que no figuren en el catálogo y no inventes productos ni precios.\n\nDevolvé únicamente un JSON con dos campos: respuesta_sugerida (texto breve y natural) y estado, que debe valer exactamente \"listo_para_enviar\" o \"requiere_atencion_humana\"."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7d2436d7-43ee-43a5-8b9c-fe74cf5d9151",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-6.1-terra"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        208
+      ],
+      "id": "3c97850b-16d8-4c21-b5af-c581605cb861",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Usar para consultar el catálogo de productos, precios por kg y disponibilidad de Carnes Lucas - Sol antes de responder preguntas sobre precio o stock.",
+        "documentId": {
+          "__rl": true,
+          "value": "1TQjTy_3xvr_4nTfTGXND5M7LioXZKaIWa_MRS49a2jk",
+          "mode": "list",
+          "cachedResultName": "Carnes Lucas - Sol - Datos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TQjTy_3xvr_4nTfTGXND5M7LioXZKaIWa_MRS49a2jk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Catálogo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TQjTy_3xvr_4nTfTGXND5M7LioXZKaIWa_MRS49a2jk/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        208
+      ],
+      "id": "15bfbb7a-7004-48a9-a9c7-d9d9cc41c057",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "34JHsV6ZdR5Lb7xW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"respuesta_sugerida\": \"El bife angosto está a $22.000 el kilo.\",\n  \"estado\": \"listo_para_enviar\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        304
+      ],
+      "id": "0c9b1097-a94e-4c15-8cba-3a326e300288",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.estado }}",
+                    "rightValue": "listo_para_enviar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7ad2287d-83d9-4c33-9961-4124738e2c70"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Responder"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "429b5113-f07a-40d7-addb-976c787d4c03",
+                    "leftValue": "={{ $json.output.estado }}",
+                    "rightValue": "requiere_atencion_humana",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Derivar"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": 1
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        576,
+        0
+      ],
+      "id": "49e6150e-3a99-4479-9573-ffd18c98b148",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "94db908d-1fd7-4df7-beb2-3bb3220cac1c",
+              "name": "=output",
+              "value": "={{$json.output.respuesta_sugerida}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1024,
+        -96
+      ],
+      "id": "b934ffbc-3f18-406c-ad56-3f2d7e488454",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1TQjTy_3xvr_4nTfTGXND5M7LioXZKaIWa_MRS49a2jk",
+          "mode": "list",
+          "cachedResultName": "Carnes Lucas - Sol - Datos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TQjTy_3xvr_4nTfTGXND5M7LioXZKaIWa_MRS49a2jk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1708461729,
+          "mode": "list",
+          "cachedResultName": "Consultas pendientes",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1TQjTy_3xvr_4nTfTGXND5M7LioXZKaIWa_MRS49a2jk/edit#gid=1708461729"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{$now}}",
+            "Contacto": "={{ $('When chat message received').item.json.sessionId }}",
+            "Pregunta": "={{ $('When chat message received').item.json.chatInput }}",
+            "Respuesta_sugerida": "={{$json.output.respuesta_sugerida}}",
+            "Estado": "={{$json.output.estado}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contacto",
+              "displayName": "Contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Pregunta",
+              "displayName": "Pregunta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Respuesta_sugerida",
+              "displayName": "Respuesta_sugerida",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        96
+      ],
+      "id": "8adfbbdc-8701-4d8d-960b-36b097139348",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "34JHsV6ZdR5Lb7xW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "carnicerialucas.sol@gmail.com",
+        "subject": "Nueva consulta requiere atención - Carnes Lucas - Sol",
+        "emailType": "text",
+        "message": "=Llegó una consulta que el asistente no pudo responder solo: \n\nPregunta: {{$json.Pregunta}} \nRespuesta sugerida: {{$json.Respuesta_sugerida}}  \n\nRevisala en la planilla de Consultas pendientes.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        96
+      ],
+      "id": "79d1937e-0930-4402-b71a-064e66258862",
+      "name": "Send a message",
+      "webhookId": "c3a091d5-82a8-43ca-86b0-3b8495041f2f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "cIvZM1ciHG3TltWY",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "04df33fe-852d-408a-bc15-d0eb6ab4b640",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d15aaad8035f9de8233cedc542cc9391b97080efc62b3fdae079f10812a1bb40"
+  },
+  "nodeGroups": [],
+  "id": "UWdGApJWqjs3jdGr",
+  "tags": []
+}
