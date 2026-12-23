@@ -1,5 +1,7 @@
 # Agente de atención al cliente — Carnes Lucas - Sol
 
+Figueroa, Sol | Comisión #97435
+
 Sistema de automatización con IA que atiende consultas de clientes por WhatsApp (simulado con Chat Trigger de n8n), construido como Proyecto Final del curso de AI Automation Comisión #97435 de Coderhouse.
 
 ## 1. Caso de negocio y ROI
